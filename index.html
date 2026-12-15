@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Sunmeadow Farm</title>
+<style>body{background:#293721;color:#fff4d6;display:grid;place-content:center;text-align:center;min-height:100dvh;margin:0;font:18px system-ui}h1{font:36px Georgia}p{padding:0 18px}</style></head>
+<body><h1>Sunmeadow Farm</h1><p id="msg">Opening the farm…</p>
+<script>
+(async()=>{
+ const message=document.getElementById('msg'),fragment=location.hash.slice(1)
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)){message.textContent='Open the full game link to play.';return}
+ try{
+ const bytes=Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+ const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+ const response=await fetch('farm.bin')
+ if(!response.ok)throw Error()
+ const data=new Uint8Array(await response.arrayBuffer())
+ const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+ document.open();document.write(new TextDecoder().decode(html));document.close()
+ }catch{message.textContent='Could not open the farm. Check the full link and reload.'}
+})()
+</script></body></html>
