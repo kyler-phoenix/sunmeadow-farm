@@ -1,18 +1,44 @@
-<!doctype html><html lang="en"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Sunmeadow Farm</title>
-<style>body{background:#293721;color:#fff4d6;display:grid;place-content:center;text-align:center;min-height:100dvh;margin:0;font:18px system-ui}h1{font:36px Georgia}p{padding:0 18px}</style></head>
-<body><h1>Sunmeadow Farm</h1><p id="msg">Opening the farm…</p>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#182e24"><title>Sunmeadow Farm</title>
+<style>
+body{background:#182e24;color:#fff8e4;display:grid;place-content:center;text-align:center;min-height:100dvh;margin:0;font:16px system-ui}
+h1{font:normal 34px Georgia;margin:14px 0 4px}p{margin:6px auto 0;padding:0 18px;color:#dae3cf}
+progress{width:min(65vw,250px);margin:24px auto;accent-color:#f9ca65;height:9px}
+</style></head>
+<body><h1>Sunmeadow Farm</h1><p id="msg">Opening the garden…</p><progress aria-label="Loading the farm"></progress>
 <script>
 (async()=>{
- const message=document.getElementById('msg'),fragment=location.hash.slice(1)
- if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)){message.textContent='Open the full game link to play.';return}
+ const message=document.getElementById('msg'),fragment=location.hash.slice(1),bar=document.querySelector('progress')
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)){
+  bar.remove()
+  message.textContent='Open the full game link to play.'
+  addEventListener('hashchange',()=>location.reload())
+  return
+ }
  try{
- const bytes=Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
- const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
- const response=await fetch('farm.bin')
- if(!response.ok)throw Error()
- const data=new Uint8Array(await response.arrayBuffer())
- const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
- document.open();document.write(new TextDecoder().decode(html));document.close()
- }catch{message.textContent='Could not open the farm. Check the full link and reload.'}
+  const bytes=Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+  const response=await fetch('farm.bin',{cache:'no-cache'})
+  if(!response.ok)throw Error()
+  const size=Number(response.headers.get('Content-Length'))
+  const reader=response.body.getReader(),blocks=[]
+  let amount=0
+  while(true){
+   const {value,done}=await reader.read()
+   if(done)break
+   blocks.push(value);amount+=value.length
+   if(size)bar.value=amount/size
+  }
+  const data=new Uint8Array(await new Blob(blocks).arrayBuffer())
+  const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+  document.open();document.write(new TextDecoder().decode(html));document.close()
+ }catch{
+  bar.remove()
+  message.textContent='Could not open the farm. Check the full link and reload.'
+ }
 })()
 </script></body></html>
